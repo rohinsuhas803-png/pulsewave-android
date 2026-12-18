@@ -166,7 +166,8 @@ export function usePlayer(ytKey: string, area: string) {
 
   // ---- listening analytics (local only): time, plays and area per artist per month ----
   const statsRef = useRef(stats); const dailyRef = useRef(daily); const dailyDirty = useRef(false); const lAcc = useRef({ id: '', secs: 0, counted: false }); const dirty = useRef(false);
-  useEffect(() => { statsRef.current = stats }, [stats]); useEffect(() => { dailyRef.current = daily }, [daily]) // cloud edits from another device const acc = useRef({ id: '', secs: 0, counted: false })
+  useEffect(() => { statsRef.current = stats }, [stats]); useEffect(() => { dailyRef.current = daily }, [daily]) // cloud edits from another device
+  const acc = useRef({ id: '', secs: 0, counted: false })
   useEffect(() => {
     if (!playing || !cur || cur.artist === 'Unknown artist') return; const t = cur; let last = Date.now()
     const iv = setInterval(() => {

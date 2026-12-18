@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion, useDragControls } from 'framer-motion'
+import { AnimatePresence, motion, useDragControls, type MotionStyle } from 'framer-motion'
 import { Airplay, MessageSquareQuote, Star, Volume1, ListPlus, ChevronDown, ExternalLink, Heart, ListMusic, Maximize2, Mic2, MoreHorizontal, Pause, Play, Repeat, RotateCcw, Shuffle, SkipBack, SkipForward, SlidersHorizontal, Volume2, X } from 'lucide-react'
 import { Ambient } from './ambient'
 import { Art, Chip, Range, Row, Sparkle, Toggle, useMedia, useVisible } from './ui'
@@ -64,7 +64,7 @@ function Lyrics({ P, rm, rve, lyric, size }: { P: Player; rm: boolean; rve: bool
       animate={still ? { opacity: on ? 1 : d === 1 ? 0.62 : d === 2 ? 0.42 : 0.26 } : { opacity: on ? 1 : d === 1 ? 0.62 : d === 2 ? 0.42 : 0.26, scale: rm ? 1 : on ? 1.07 : 1, y: rm ? 0 : on ? 0 : past ? -2 : 2, filter: fancy ? `blur(${on ? 0 : Math.min(d, 4) * 0.6}px)` : 'blur(0px)' }}
       transition={still ? { duration: 0.3 } : { type: 'spring', stiffness: 170, damping: 24 }} className="lyr-line font-semibold leading-snug break-words origin-center"
       style={{ ...lyric.css, ...(on && lyric.glow && lyric.colors && !rve ? { textShadow: '0 0 26px var(--glow-color)' } : {}),
-        ...(fancy && on ? { ['--fill' as string]: `${fill}%`, backgroundImage: 'linear-gradient(90deg, #fff var(--fill), rgba(255,255,255,.45) var(--fill))', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', transition: '--fill .25s linear' } : {}) } as React.CSSProperties}>{l || '♪'}</motion.p> })}</div>
+        ...(fancy && on ? { ['--fill' as string]: `${fill}%`, backgroundImage: 'linear-gradient(90deg, #fff var(--fill), rgba(255,255,255,.45) var(--fill))', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', transition: '--fill .25s linear' } : {}) } as MotionStyle}>{l || '♪'}</motion.p> })}</div>
 }
 
 const GlassPill = ({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) =>

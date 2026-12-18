@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, type MotionStyle } from 'framer-motion'
 import { Download, Heart, ListPlus, ListEnd, MoreVertical, Music2, PlayCircle, Trash2 } from 'lucide-react'
 import { hiResArt, type HiArt, type Track } from './lib/media'
 import type { Player } from './hooks/usePlayer'
@@ -50,7 +50,7 @@ export function TrackMenu({ t, P, onRemove, removeLabel = 'Remove from playlist'
     <button ref={btn} aria-label="More options" onClick={open} className="p-2 rounded-full hover:bg-white/10 sm:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shrink-0"><MoreVertical size={18} /></button>
     {createPortal(<AnimatePresence>{pos && <>
       <div className="fixed inset-0 z-[70]" onClick={(e) => { e.stopPropagation(); close() }} />
-      <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.13 }} style={pos} className="glass !bg-[#14141f]/95 fixed z-[71] w-56 rounded-xl p-1.5 flex flex-col shadow-2xl">
+      <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.13 }} style={pos as MotionStyle} className="glass !bg-[#14141f]/95 fixed z-[71] w-56 rounded-xl p-1.5 flex flex-col shadow-2xl">
         {item(<ListPlus size={17} />, 'Add to playlist', () => P.setPickTrack(t))}
         {item(<PlayCircle size={17} />, 'Play next', () => P.enqueue(t, true))}{item(<ListEnd size={17} />, 'Add to queue', () => P.enqueue(t))}
         {item(<Heart size={17} fill={P.isLiked(t) ? 'currentColor' : 'none'} />, P.isLiked(t) ? 'Remove from Liked' : 'Add to Liked', () => P.like(t))}
