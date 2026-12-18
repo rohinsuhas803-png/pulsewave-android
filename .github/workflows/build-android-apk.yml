@@ -1,0 +1,116 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Android application ID (the iOS build keeps com.pulsewave.music; see capacitor.config.ts)
+      CAP_APP_ID: com.pulsewave.app
+      # Release signing runs only when all four secrets are set. Debug builds always run.
+      HAS_RELEASE_SIGNING: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build web bundle
+        run: npm run build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          VITE_YOUTUBE_API_KEY: ${{ secrets.VITE_YOUTUBE_API_KEY }}
+
+      - name: Add / sync Capacitor Android platform
+        run: |
+          [ -d android ] || npx cap add android
+          npx cap sync android
+
+      - name: Patch Android project (playback service, plugin, manifest, gradle)
+        run: python3 scripts/patch-android.py
+
+      - name: Verify Android project
+        run: python3 scripts/verify-android.py source
+
+      - name: Write release signing config
+        if: ${{ env.HAS_RELEASE_SIGNING == 'true' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/release.keystore"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KS"
+          {
+            echo "storeFile=$KS"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > android/keystore.properties
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Verify debug APK
+        run: |
+          mkdir -p build
+          cp android/app/build/outputs/apk/debug/app-debug.apk build/app-debug.apk
+          python3 scripts/verify-android.py apk build/app-debug.apk
+
+      - name: Build signed release APK
+        if: ${{ env.HAS_RELEASE_SIGNING == 'true' }}
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Verify release APK signature
+        if: ${{ env.HAS_RELEASE_SIGNING == 'true' }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk build/app-release.apk
+          python3 scripts/verify-android.py apk build/app-release.apk
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$APKSIGNER" verify --print-certs build/app-release.apk
+
+      - name: Remove release signing material
+        if: ${{ always() && env.HAS_RELEASE_SIGNING == 'true' }}
+        run: rm -f "$RUNNER_TEMP/release.keystore" android/keystore.properties
+
+      - name: Upload APK and check report
+        uses: actions/upload-artifact@v4
+        with:
+          name: PulseWave-Android-APK
+          path: |
+            build/app-debug.apk
+            build/app-release.apk
+            build/android-check-report.txt
+          retention-days: 14
+          if-no-files-found: error

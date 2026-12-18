@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PulseWave</string>
+    <string name="title_activity_main">PulseWave</string>
+    <string name="package_name">com.pulsewave.app</string>
+    <string name="custom_url_scheme">com.pulsewave.app</string>
+</resources>
